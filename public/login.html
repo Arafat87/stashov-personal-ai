@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#05070b" />
+<title>STASHOV — Sign in</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/views.css" />
+<style>
+  .login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .login-card { width: min(420px, 100%); padding: 32px; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--panel); backdrop-filter: blur(18px); }
+  .login-card h1 { margin: 8px 0 10px; font-size: 34px; letter-spacing: -0.04em; }
+  .login-card p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  .login-action { margin-top: 24px; }
+  .login-button { width: 100%; justify-content: center; text-decoration: none; }
+  .login-button:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+  .login-error { margin-top: 16px; color: var(--rose); font-size: 13px; }
+  .login-note { margin-top: 18px; font: 500 11px/1.5 var(--font-mono); color: var(--dim); }
+</style>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M12 14v2.5"/></symbol>
+</svg>
+<div class="bg" aria-hidden="true"><div class="bg-aurora a1"></div><div class="bg-aurora a2"></div><div class="bg-aurora a3"></div><div class="bg-grid"></div><div class="bg-noise"></div></div>
+<main class="login-page">
+  <section class="login-card" aria-labelledby="loginTitle">
+    <p class="eyebrow">PRIVATE VAULT / OWNER SIGN-IN</p>
+    <h1 id="loginTitle">Sign in to Stashov</h1>
+    <p>This personal memory vault is restricted to its owner. Continue with the approved Google account to enter.</p>
+    <div class="login-action">
+      <a class="btn login-button" id="googleLogin" href="/auth/google">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        Continue with Google
+      </a>
+    </div>
+    <p class="login-error" id="loginError" role="alert" hidden></p>
+    <p class="login-note">Google verifies your identity. Stashov then stores only a signed, HttpOnly session cookie.</p>
+  </section>
+</main>
+<script src="/login.js" defer></script>
+</body>
+</html>

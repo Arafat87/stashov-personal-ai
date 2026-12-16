@@ -35,6 +35,7 @@ const {
 } = require('./lib/gate');
 const { buildPromotedWish, captureBookmarkProduct, captureFromSnapshot, previewFromCapture } = require('./lib/promotion');
 const { buildFallbackReport, buildVaultAuditMessages, extractReport, usageFromResult } = require('./lib/vault-audit');
+const { createGoogleAuth } = require('./lib/google-auth');
 const {
   appendTelemetry,
   readTelemetry,
@@ -59,12 +60,10 @@ const PORT = (() => {
 })();
 const HOST = String(process.env.HOST || '127.0.0.1').trim() || '127.0.0.1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const ACCESS_TOKEN = String(process.env.STASHOV_ACCESS_TOKEN || '').trim();
 const PUBLIC_ORIGIN = String(process.env.STASHOV_PUBLIC_ORIGIN || '').trim().replace(/\/+$/, '');
+const googleAuth = createGoogleAuth();
 const SESSION_COOKIE = 'stashov_session';
-const SESSION_VALUE = ACCESS_TOKEN
-  ? crypto.createHmac('sha256', ACCESS_TOKEN).update('stashov-session-v1').digest('hex')
-  : '';
+const LOGIN_TRANSACTION_COOKIE = 'stashov_google_login';
 const BODY_LIMIT = 1024 * 1024;
 const IMPORT_LIMIT = 40 * 1024 * 1024;
 const SECURITY_HEADERS_CSP = [
@@ -315,10 +314,36 @@ function parseCookies(header) {
 }
 
 function isAuthenticated(req) {
-  if (!ACCESS_TOKEN) return true;
+  // A completely unconfigured install is local-only and open on loopback.
+  // Once any Google-auth setting is present, fail closed until all are set.
+  if (!googleAuth.configured) return true;
+  if (!googleAuth.ready) return false;
   const value = parseCookies(req.headers.cookie)[SESSION_COOKIE];
-  if (!value || value.length !== SESSION_VALUE.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(SESSION_VALUE));
+  return Boolean(googleAuth.verifySession(value));
+}
+
+function isSecureRequest(req) {
+  return Boolean(
+    req.socket.encrypted
+    || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'
+    || PUBLIC_ORIGIN.startsWith('https://')
+  );
+}
+
+function setAuthCookie(res, req, name, value, maxAgeSeconds) {
+  const secure = isSecureRequest(req) ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`
+  );
+}
+
+function clearAuthCookies(res, req) {
+  const secure = isSecureRequest(req) ? '; Secure' : '';
+  res.setHeader('Set-Cookie', [
+    `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+    `${LOGIN_TRANSACTION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+  ]);
 }
 
 function hostnameFromHeader(value) {
@@ -337,10 +362,10 @@ function isHostAllowed(req) {
   if (PUBLIC_ORIGIN) {
     try { return hostname === hostnameFromHeader(new URL(PUBLIC_ORIGIN).host); } catch (_) { return false; }
   }
-  // With a token, a reverse proxy or LAN hostname is acceptable; the session
-  // cookie is what protects the data. Without one, only loopback may answer,
-  // which closes the DNS-rebinding hole on a local install.
-  if (ACCESS_TOKEN) return true;
+  // With Google auth configured, a reverse proxy or LAN hostname is
+  // acceptable; the signed session cookie protects the data. Without auth,
+  // only loopback may answer, closing the DNS-rebinding hole locally.
+  if (googleAuth.ready) return true;
   return LOOPBACK_HOSTS.has(hostname);
 }
 
@@ -439,9 +464,9 @@ function safeNextPath(value) {
   return next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
 
-function serveUnlock(res, status = 200) {
+function serveLogin(res, status = 200) {
   try {
-    const html = fs.readFileSync(path.join(PUBLIC_DIR, 'unlock.html'));
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, 'login.html'));
     if (res.headersSent) return res.end();
     res.writeHead(status, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -449,8 +474,13 @@ function serveUnlock(res, status = 200) {
     });
     res.end(html);
   } catch (err) {
-    sendText(res, 500, 'Unlock page unavailable.');
+    sendText(res, 500, 'Login page unavailable.');
   }
+}
+
+function googleRedirectUri(req) {
+  const origin = PUBLIC_ORIGIN || requestOrigin(req);
+  return `${origin.replace(/\/+$/, '')}/auth/google/callback`;
 }
 
 setInterval(() => {
@@ -489,8 +519,12 @@ async function handleRequest(req, res) {
   }
 
   const remoteOrigin = PUBLIC_ORIGIN && !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(PUBLIC_ORIGIN);
-  if (remoteOrigin && !ACCESS_TOKEN) {
-    return sendText(res, 503, 'STASHOV_ACCESS_TOKEN is required when STASHOV_PUBLIC_ORIGIN points at a public deployment.');
+  if (remoteOrigin && !googleAuth.ready) {
+    return sendText(
+      res,
+      503,
+      `Google sign-in is not configured for this public deployment. Missing: ${googleAuth.missing.join(', ')}.`
+    );
   }
 
   if (!isHostAllowed(req)) {
@@ -498,7 +532,7 @@ async function handleRequest(req, res) {
   }
 
   const mutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method || '');
-  if (mutation && pathname !== '/unlock' && isCrossOrigin(req)) {
+  if (mutation && isCrossOrigin(req)) {
     return sendJson(res, 403, { error: 'Cross-origin requests are not allowed.' });
   }
 
@@ -508,43 +542,110 @@ async function handleRequest(req, res) {
   }
 
   if (pathname === '/unlock' || pathname === '/unlock/logout') {
-    const wantsLogout = pathname === '/unlock/logout' || parsedUrl.searchParams.get('logout') === '1';
-    if (wantsLogout) {
-      res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
-      res.writeHead(302, { Location: '/unlock' });
+    res.writeHead(302, { Location: '/login' });
+    return res.end();
+  }
+
+  if (pathname === '/login') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    if (!googleAuth.configured || isAuthenticated(req)) {
+      res.writeHead(302, { Location: safeNextPath(parsedUrl.searchParams.get('next')) });
       return res.end();
     }
-    if (!ACCESS_TOKEN || isAuthenticated(req)) {
-      res.writeHead(302, { Location: '/' });
+    return serveLogin(res, googleAuth.ready ? 200 : 503);
+  }
+
+  if (pathname === '/auth/google') {
+    if (req.method !== 'GET') return sendText(res, 405, 'Method not allowed.');
+    if (!googleAuth.configured || isAuthenticated(req)) {
+      res.writeHead(302, { Location: safeNextPath(parsedUrl.searchParams.get('next')) });
       return res.end();
     }
-    if (req.method === 'GET' || req.method === 'HEAD') return serveUnlock(res);
-    if (req.method !== 'POST') return sendText(res, 405, 'Method not allowed.');
-    // The token is the only credential, so guessing must cost something. Ten
-    // failures per quarter hour per address is far above a person typing a
-    // passphrase and far below a useful brute-force rate.
-    if (!rateLimit(req, 'unlock', 10, 15 * 60 * 1000)) {
-      return sendText(res, 429, 'Too many unlock attempts. Wait 15 minutes and try again.', { 'Retry-After': '900' });
+    if (!googleAuth.ready) {
+      res.writeHead(302, { Location: '/login?error=not_configured' });
+      return res.end();
+    }
+    if (!rateLimit(req, 'google-login', 20, 15 * 60 * 1000)) {
+      return sendText(res, 429, 'Too many sign-in attempts. Wait 15 minutes and try again.', { 'Retry-After': '900' });
+    }
+    const transaction = googleAuth.createLoginTransaction(
+      safeNextPath(parsedUrl.searchParams.get('next'))
+    );
+    setAuthCookie(
+      res,
+      req,
+      LOGIN_TRANSACTION_COOKIE,
+      transaction.cookieValue,
+      googleAuth.loginTransactionTtlSeconds
+    );
+    res.writeHead(302, {
+      Location: googleAuth.authorizationUrl({
+        redirectUri: googleRedirectUri(req),
+        transaction,
+      }),
+    });
+    return res.end();
+  }
+
+  if (pathname === '/auth/google/callback') {
+    if (req.method !== 'GET') return sendText(res, 405, 'Method not allowed.');
+    if (!rateLimit(req, 'google-callback', 20, 15 * 60 * 1000)) {
+      return sendText(res, 429, 'Too many sign-in attempts. Wait 15 minutes and try again.', { 'Retry-After': '900' });
+    }
+    const cookies = parseCookies(req.headers.cookie);
+    const transaction = googleAuth.verifyLoginTransaction(
+      cookies[LOGIN_TRANSACTION_COOKIE],
+      parsedUrl.searchParams.get('state')
+    );
+    const clearTransaction = () => {
+      const secure = isSecureRequest(req) ? '; Secure' : '';
+      res.setHeader(
+        'Set-Cookie',
+        `${LOGIN_TRANSACTION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`
+      );
+    };
+    if (parsedUrl.searchParams.get('error') || !transaction || !parsedUrl.searchParams.get('code')) {
+      clearTransaction();
+      res.writeHead(302, { Location: '/login?error=failed' });
+      return res.end();
     }
     try {
-      const form = await parseFormBody(req);
-      const token = String(form.token || '');
-      const expected = Buffer.from(ACCESS_TOKEN);
-      const supplied = Buffer.from(token.slice(0, ACCESS_TOKEN.length));
-      const same = supplied.length === expected.length
-        && crypto.timingSafeEqual(supplied, expected)
-        && token.length === ACCESS_TOKEN.length;
-      if (!same) {
-        res.writeHead(302, { Location: '/unlock?error=1' });
-        return res.end();
-      }
-      const secure = req.socket.encrypted || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
-      res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${SESSION_VALUE}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secure ? '; Secure' : ''}`);
-      res.writeHead(302, { Location: safeNextPath(form.next) });
+      const idToken = await googleAuth.exchangeCode({
+        code: parsedUrl.searchParams.get('code'),
+        redirectUri: googleRedirectUri(req),
+        codeVerifier: transaction.codeVerifier,
+      });
+      const user = await googleAuth.verifyIdToken(idToken, transaction.nonce);
+      const secure = isSecureRequest(req) ? '; Secure' : '';
+      res.setHeader('Set-Cookie', [
+        `${LOGIN_TRANSACTION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+        `${SESSION_COOKIE}=${encodeURIComponent(googleAuth.createSession(user))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${googleAuth.sessionTtlSeconds}${secure}`,
+      ]);
+      res.writeHead(302, { Location: safeNextPath(transaction.next) });
       return res.end();
     } catch (err) {
-      return sendText(res, err.status || 400, err.message);
+      clearTransaction();
+      const error = err && err.code === 'google_account_not_allowed' ? 'not_allowed' : 'failed';
+      res.writeHead(302, { Location: `/login?error=${error}` });
+      return res.end();
     }
+  }
+
+  if (pathname === '/auth/logout') {
+    if (req.method !== 'POST') return sendText(res, 405, 'Method not allowed.');
+    clearAuthCookies(res, req);
+    res.writeHead(303, { Location: '/login?logged_out=1' });
+    return res.end();
+  }
+
+  if (pathname === '/api/auth/me') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    if (!googleAuth.configured) {
+      return sendJson(res, 200, { authenticated: true, auth_enabled: false, email: null });
+    }
+    const session = googleAuth.verifySession(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+    if (!session) return sendJson(res, 401, { authenticated: false, auth_enabled: true, email: null });
+    return sendJson(res, 200, { authenticated: true, auth_enabled: true, email: session.email });
   }
 
   if (req.method === 'POST' && pathname === '/share-target') {
@@ -560,14 +661,14 @@ async function handleRequest(req, res) {
     }
   }
 
-  if (ACCESS_TOKEN && pathname === '/' && !isAuthenticated(req)) {
-    res.writeHead(302, { Location: `/unlock?next=${encodeURIComponent(req.url || '/')}` });
+  if (googleAuth.configured && (pathname === '/' || pathname === '/index.html') && !isAuthenticated(req)) {
+    res.writeHead(302, { Location: `/login?next=${encodeURIComponent(req.url || '/')}` });
     return res.end();
   }
-  if (ACCESS_TOKEN && pathname.startsWith('/api/') && !isAuthenticated(req)) {
-    return sendJson(res, 401, { error: 'Unlock Stashov before using the API.' });
+  if (googleAuth.configured && pathname.startsWith('/api/') && !isAuthenticated(req)) {
+    return sendJson(res, 401, { error: 'Sign in to Stashov before using the API.' });
   }
-  if (ACCESS_TOKEN && pathname.startsWith('/media/') && !isAuthenticated(req)) {
+  if (googleAuth.configured && pathname.startsWith('/media/') && !isAuthenticated(req)) {
     return sendText(res, 401, 'Unauthorized');
   }
 
@@ -1814,10 +1915,11 @@ const server = http.createServer((req, res) => {
 
 if (require.main === module) {
   const loopback = LOOPBACK_HOSTS.has(HOST) || HOST === '0:0:0:0:0:0:0:1';
-  if (!loopback && !ACCESS_TOKEN && process.env.STASHOV_ALLOW_INSECURE_NETWORK !== '1') {
+  if (!loopback && !googleAuth.ready && process.env.STASHOV_ALLOW_INSECURE_NETWORK !== '1') {
     console.error(
-      `Refusing to bind ${HOST} without STASHOV_ACCESS_TOKEN.\n` +
-      'Set STASHOV_ACCESS_TOKEN, or set STASHOV_ALLOW_INSECURE_NETWORK=1 for a trusted private network.'
+      `Refusing to bind ${HOST} without Google sign-in configured.\n` +
+      `Missing: ${googleAuth.missing.join(', ')}. ` +
+      'Configure Google sign-in, or set STASHOV_ALLOW_INSECURE_NETWORK=1 for a trusted private network.'
     );
     process.exit(1);
   }
@@ -1827,7 +1929,8 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => {
     const shownHost = HOST === '0.0.0.0' || HOST === '::' ? 'localhost' : HOST;
     console.log(`Stashov Personal AI Vault running at http://${shownHost}:${PORT}`);
-    if (ACCESS_TOKEN) console.log('Access token is enabled; unlock at /unlock.');
+    if (googleAuth.ready) console.log('Google sign-in is enabled; sign in at /login.');
+    else if (googleAuth.configured) console.log(`Google sign-in is incomplete; missing: ${googleAuth.missing.join(', ')}.`);
   });
   const shutdown = () => server.close(() => process.exit(0));
   process.on('SIGINT', shutdown);

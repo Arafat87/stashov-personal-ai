@@ -440,7 +440,7 @@ Budget fields are the exception to "static": when a gate route or the background
 
 **Hosted mode** — Vercel with a private Blob store (`BLOB_READ_WRITE_TOKEN`, or `VERCEL=1` plus `BLOB_STORE_ID`). On first read, if `state/vault.json` is missing, the app seeds it from the bundled `data/vault.json` and writes it to Blob. After that, Blob is authoritative.
 
-**Access token / unlock** — `STASHOV_ACCESS_TOKEN` gates the app and API. The unlock page exchanges the token for an HMAC-derived `HttpOnly` session cookie; the token is not stored in localStorage. Signed-out API calls return 401.
+**Google sign-in / owner session** — Google OpenID Connect gates the app and API. Only a verified email in `STASHOV_ALLOWED_GOOGLE_EMAILS` is admitted, and Stashov stores a signed, expiring `HttpOnly` session cookie. Signed-out API calls return 401.
 
 **PWA** — The installable web app. Its service worker intercepts the Web Share Target POST; it is not an offline cache. Vault data still needs the server.
 

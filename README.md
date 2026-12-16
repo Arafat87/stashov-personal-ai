@@ -147,14 +147,14 @@ The same definitions are searchable inside the app from **Help** in the top bar 
 
 Stashov is a personal vault, so the server is locked down by default:
 
-- **Loopback binding.** `HOST` defaults to `127.0.0.1`. Binding a non-loopback interface without `STASHOV_ACCESS_TOKEN` is refused at startup unless `STASHOV_ALLOW_INSECURE_NETWORK=1` is explicitly set.
-- **Access token.** Set `STASHOV_ACCESS_TOKEN` for any shared or hosted deployment. The unlock page stores an HMAC-derived session in an `HttpOnly; SameSite=Lax` cookie; the token itself is never written to `localStorage`. Lax still blocks cross-site POSTs while letting a bookmarklet or an external link open the vault without a second unlock. A public `STASHOV_PUBLIC_ORIGIN` with no token returns `503` instead of serving the vault unprotected. The live demo at [stashov.com](https://stashov.com) is token-gated too: judges unlock it with the token posted in the submission portal's project notes, never one committed here.
+- **Loopback binding.** `HOST` defaults to `127.0.0.1`. Binding a non-loopback interface without complete Google sign-in configuration is refused at startup unless `STASHOV_ALLOW_INSECURE_NETWORK=1` is explicitly set.
+- **Owner-only Google sign-in.** Hosted deployments use Google OpenID Connect with state, nonce, and PKCE. Stashov verifies Google's signed identity token and admits only a verified email listed in `STASHOV_ALLOWED_GOOGLE_EMAILS`. The resulting signed, expiring session is stored in an `HttpOnly; SameSite=Lax` cookie. A public `STASHOV_PUBLIC_ORIGIN` without complete Google configuration returns `503` instead of serving the vault unprotected.
 - **Origin and content-type checks.** Cross-origin writes, `Origin: null`, and API writes with a body that is not JSON are rejected. Wildcard CORS is gone. A host allowlist blocks DNS rebinding on local installs; set `STASHOV_PUBLIC_ORIGIN` for a custom domain or reverse proxy. Malformed `Host` headers get a `400` instead of taking the process down.
 - **Security headers.** CSP (self-hosted scripts only), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, COOP/CORP, and HSTS behind HTTPS.
 - **SSRF-safe fetching.** Product pages and images go through `lib/safe-fetch.js`: every redirect is revalidated, DNS is resolved and pinned to the connection, private/loopback/link-local/metadata addresses are blocked, credentials and non-standard ports are rejected, and response size/time limits apply.
 - **No active image content.** Cached images must be raster formats and pass magic-byte checks. SVG is rejected for remote caching; any legacy SVG is served with a sandbox CSP and attachment disposition.
 - **Durable writes.** Vault writes are temp-file + fsync + rename, keep a `.bak`, and rotate timestamped snapshots. Telemetry no longer rewrites the 2.4 MB vault on every search.
-- **Rate limits.** LLM, image, preview, promotion, sync, import, price-refresh, and unlock routes have in-process per-IP limits. Ten failed unlock attempts per address in fifteen minutes return `429`, so the access token cannot be guessed quickly.
+- **Rate limits.** LLM, image, preview, promotion, sync, import, price-refresh, and Google sign-in routes have in-process per-IP limits.
 
 ## Quick Start (Local)
 
@@ -169,7 +169,7 @@ npm ci
 # 3. (Optional) Configure your Nebius Token Factory API Key and access settings
 cp .env.example .env
 # Edit .env and set NEBIUS_API_KEY=your_key_here
-# Add STASHOV_ACCESS_TOKEN before exposing the app beyond localhost.
+# Configure Google sign-in before exposing the app beyond localhost.
 
 # 4. Sync & categorize local browser bookmarks (Chrome / Brave / Edge)
 npm run sync-bookmarks
@@ -198,19 +198,21 @@ The canonical deployment is **[https://stashov.com](https://stashov.com)**.
 3. Vercel auto-detects `vercel.json` and deploys the Node.js server
 4. Open **Storage → Create Database → Blob**, connect it to this project, and redeploy. Vercel injects `BLOB_STORE_ID`; without a Blob store the vault falls back to `/tmp` and edits disappear between requests. For a self-hosted Vercel-compatible setup, set `BLOB_READ_WRITE_TOKEN` instead.
 5. In **Settings → Environment Variables**, add:
-   - `STASHOV_ACCESS_TOKEN` = a long random secret (required for a public demo; the server serves `503` or `401` without it)
-   - `STASHOV_PUBLIC_ORIGIN` = `https://stashov.com` (also add `https://www.stashov.com` only if you configure the `www` host)
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` = credentials from a Google OAuth web client
+   - `STASHOV_ALLOWED_GOOGLE_EMAILS` = the owner's verified Google email
+   - `STASHOV_SESSION_SECRET` = a long random secret of at least 32 characters
+   - `STASHOV_PUBLIC_ORIGIN` = `https://stashov.com`
    - `NEBIUS_API_KEY` = your Token Factory API key
    - (Model IDs fall back to the defaults in `server.js`; set `MODEL_*` only to override them)
-6. Deploy → open `https://stashov.com`, unlock with the token, and confirm `/api/vault` returns `401` while signed out. Never leave a public deployment without `STASHOV_ACCESS_TOKEN`.
+6. In Google Cloud, add `https://stashov.com/auth/google/callback` as an authorized redirect URI. Deploy, open `https://stashov.com`, sign in with the approved Google account, and confirm `/api/vault` returns `401` while signed out.
 
 ### Option B: Render (Free Web Service)
 
 1. Push this repo to GitHub
 2. Go to [render.com](https://render.com) → **New +** → **Web Service** → Connect repo
 3. Render auto-detects `render.yaml` and configures the service
-4. In **Environment**, add `NEBIUS_API_KEY` and `STASHOV_ACCESS_TOKEN` as secrets. `render.yaml` already sets `HOST=0.0.0.0`; the server refuses to start on a public interface without a token.
-5. Deploy → open the demo URL and unlock it with the token. Health checks use the public `/api/health` route.
+4. In **Environment**, add `NEBIUS_API_KEY`, the Google OAuth credentials, `STASHOV_ALLOWED_GOOGLE_EMAILS`, `STASHOV_SESSION_SECRET`, and `STASHOV_PUBLIC_ORIGIN`. `render.yaml` already sets `HOST=0.0.0.0`; the server refuses to start on a public interface without complete Google sign-in configuration.
+5. Add `https://<your-render-host>/auth/google/callback` to the Google OAuth client, deploy, and sign in with the approved account. Health checks use the public `/api/health` route.
 
 ### Option C: Nebius Serverless Endpoints (Native)
 
@@ -225,7 +227,7 @@ The canonical deployment is **[https://stashov.com](https://stashov.com)**.
 - [x] **Working project on Nebius Token Factory** using NVIDIA Nemotron models (Ultra, Super, Nano, Lightning)
 - [x] **Category: Personal AI** — always-on private assistant with persistent memory, skills, tool access
 - [x] **Project description** — what/why/how documented in this README
-- [x] **Working demo URL** — [stashov.com](https://stashov.com) is live on Vercel from `master` (`/api/health` 200, `/api/vault` 401 signed out). Unlock it with the `STASHOV_ACCESS_TOKEN` set in Vercel, so share that token with the submission.
+- [x] **Working demo URL** — [stashov.com](https://stashov.com) is live on Vercel from `master` (`/api/health` 200, `/api/vault` 401 signed out). The vault is owner-only behind Google sign-in.
 - [ ] **≤3-minute public YouTube demo video** — walk through the Gate review, a routine, and the Library cleanup
 - [x] **Public code repo** — [Arafat87/stashov-personal-ai](https://github.com/Arafat87/stashov-personal-ai) is public and `master` is pushed
 - [x] **NVIDIA Nemotron + Token Factory usage highlighted** — model routing table above + telemetry console

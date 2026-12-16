@@ -1494,14 +1494,13 @@
       ]
     },
     {
-      "term": "Access token / unlock",
+      "term": "Google sign-in / owner session",
       "category": "Data, security, and deployment",
-      "definition": "STASHOV_ACCESS_TOKEN gates the app and API. The unlock page exchanges the token for an HMAC-derived HttpOnly session cookie; the token is not stored in localStorage. Signed-out API calls return 401.",
+      "definition": "Google OpenID Connect gates the app and API. Only a verified email in STASHOV_ALLOWED_GOOGLE_EMAILS is admitted, and Stashov stores a signed, expiring HttpOnly session cookie. Signed-out API calls return 401.",
       "keywords": [
-        "Access token / unlock",
-        "STASHOV_ACCESS_TOKEN",
+        "Google sign-in / owner session",
         "API",
-        "HMAC"
+        "STASHOV_ALLOWED_GOOGLE_EMAILS"
       ]
     },
     {

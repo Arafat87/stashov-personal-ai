@@ -130,5 +130,5 @@ All numbers below are what the app currently renders. If the live Blob vault dif
 - [ ] 1920×1080, H.264, audio normalized so speech peaks around −6 dB.
 - [ ] YouTube visibility **Public** (or Unlisted only if the rules allow it).
 - [ ] Title: **Stashov — a personal AI that stops impulse buys (Nebius × NVIDIA)**
-- [ ] Description: one-line pitch, `https://stashov.com`, the GitHub repo, the Nemotron/Token Factory stack, and "Demo access token is in the submission form." Never paste the token publicly.
+- [ ] Description: one-line pitch, `https://stashov.com`, the GitHub repo, and the Nemotron/Token Factory stack. The live vault is owner-only behind Google sign-in; use screenshots or the demo video for public evaluation.
 - [ ] Add chapters: `00:00 Why`, `00:28 The Gate`, `01:22 Routines`, `02:03 Library`, `02:46 Close`.
