@@ -79,6 +79,7 @@
         <button class="palette-btn" id="customizeBtn" aria-label="Customize sidebar sections" aria-haspopup="dialog" aria-controls="sectionsDialog"><svg class="icon"><use href="#i-edit"/></svg><span>Customize</span></button>
         <button class="palette-btn" id="helpBtn" aria-label="Open help and glossary" aria-haspopup="dialog" aria-controls="helpDialog"><svg class="icon"><use href="#i-book"/></svg><span>Help</span><kbd>?</kbd></button>
         <button class="palette-btn" id="paletteBtn" aria-label="Open command palette" aria-haspopup="dialog" aria-controls="paletteDialog"><svg class="icon"><use href="#i-command"/></svg><span>Command</span><kbd id="paletteKbd">Ctrl K</kbd></button>
+        <form id="logoutForm" method="post" action="/auth/logout" hidden><button class="palette-btn" type="submit" aria-label="Sign out of Stashov"><svg class="icon"><use href="#i-lock"/></svg><span>Sign out</span></button></form>
 </div>
 </header>
 <main id="main" tabindex="-1">
@@ -867,7 +868,7 @@
         <textarea class="capture-code" id="captureCode" rows="3" readonly spellcheck="false" aria-label="Bookmarklet code"></textarea>
         <p class="capture-note">Create a bookmark, paste this into its URL field, and name it “Add to Stashov”.</p>
       </div>
-      <p class="capture-mobile"><b>On a phone?</b> Install Stashov to your home screen and use your browser's Share sheet. The installed app registers a share target that opens the pre-gate review automatically. On a local network that requires HTTPS and an access token.</p>
+      <p class="capture-mobile"><b>On a phone?</b> Install Stashov to your home screen and use your browser's Share sheet. The installed app registers a share target that opens the pre-gate review automatically. On a local network that requires HTTPS and Google sign-in.</p>
       <div class="editor-actions"><button class="btn ghost sm" type="button" id="captureDone">Done</button></div>
     </div>
   </div>

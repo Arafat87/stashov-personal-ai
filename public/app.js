@@ -5451,6 +5451,13 @@ async function init() {
   const captureSnapshot = snapshotFromSearch(location.search);
   if (params.get('share') === 'empty') toast('That share did not include a product link. Paste the URL instead.', 'warn');
   bindEvents();
+  getJSON('/api/auth/me').then((auth) => {
+    const logoutForm = $('#logoutForm');
+    if (logoutForm && auth.auth_enabled && auth.authenticated) {
+      logoutForm.hidden = false;
+      if (auth.email) logoutForm.title = `Signed in as ${auth.email}`;
+    }
+  }).catch(() => {});
   window.addEventListener('resize', syncRailOverflow);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
