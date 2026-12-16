@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Explore a read-only, seeded demo of Stashov: semantic bookmark memory, the 14-day Impulse Gate, living routines, and model routing." />
+<meta name="theme-color" content="#05070b" />
+<title>Stashov — Read-only demo</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/public.css" />
+</head>
+<body class="public-page demo-page">
+<a class="skip-link" href="#demoMain">Skip to demo</a>
+<div class="bg" aria-hidden="true"><div class="bg-aurora a1"></div><div class="bg-aurora a2"></div><div class="bg-aurora a3"></div><div class="bg-grid"></div><div class="bg-noise"></div></div>
+
+<header class="public-nav">
+  <a class="public-brand" href="/" aria-label="Back to Stashov home">
+    <span class="brand-mark" aria-hidden="true"><span>S</span></span>
+    <span><strong>STASHOV</strong><small>Read-only demo</small></span>
+  </a>
+  <nav aria-label="Demo navigation">
+    <a href="/">Case study</a>
+    <a href="https://github.com/Arafat87/stashov-personal-ai" target="_blank" rel="noreferrer">GitHub</a>
+    <a class="nav-signin" href="/login?next=%2Fvault">Owner sign-in</a>
+  </nav>
+</header>
+
+<main id="demoMain" class="demo-shell">
+  <section class="demo-intro">
+    <div>
+      <p class="eyebrow">Seeded sample data / no private access</p>
+      <h1>Try the logic.<br /><em>Not the private vault.</em></h1>
+      <p>This demo is intentionally read-only. Search the sample memory, test an impulse decision, inspect a routine conflict, and see how model routing works—without touching Arafat’s real bookmarks or budget.</p>
+    </div>
+    <aside class="demo-safety">
+      <strong>Demo boundary</strong>
+      <ul>
+        <li>Sample records only</li>
+        <li>No private API calls</li>
+        <li>Nothing is saved</li>
+        <li>Owner vault stays locked</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="demo-console" aria-label="Interactive Stashov demo">
+    <div class="demo-tabs" role="tablist" aria-label="Demo sections">
+      <button type="button" role="tab" id="tab-vault" aria-controls="panel-vault" aria-selected="true" data-demo-tab="vault">Memory vault</button>
+      <button type="button" role="tab" id="tab-gate" aria-controls="panel-gate" aria-selected="false" tabindex="-1" data-demo-tab="gate">Impulse Gate</button>
+      <button type="button" role="tab" id="tab-routines" aria-controls="panel-routines" aria-selected="false" tabindex="-1" data-demo-tab="routines">Routines</button>
+      <button type="button" role="tab" id="tab-router" aria-controls="panel-router" aria-selected="false" tabindex="-1" data-demo-tab="router">Model router</button>
+    </div>
+
+    <section class="demo-panel" id="panel-vault" role="tabpanel" aria-labelledby="tab-vault" data-demo-panel="vault">
+      <div class="demo-panel-head">
+        <div><p class="eyebrow">Semantic memory</p><h2>Search by meaning</h2></div>
+        <label class="demo-search"><span>Search sample vault</span><input id="demoSearch" type="search" placeholder="Try “GPU”, “skincare”, or “fragrance”" autocomplete="off" /></label>
+      </div>
+      <div class="sample-grid" id="sampleGrid">
+        <article data-search="gpu inference vllm kubernetes ai infrastructure"><span>AI Models &amp; Infra</span><h3>vLLM serving notes</h3><p>Batching, KV cache, and GPU memory trade-offs for inference workloads.</p><small>Semantic match · Reference</small></article>
+        <article data-search="kubernetes terraform cloud devops platform"><span>Programming &amp; Cloud</span><h3>Kubernetes platform checklist</h3><p>Ingress, observability, GitOps, and upgrade guardrails in one shelf.</p><small>Semantic match · Reference</small></article>
+        <article data-search="skincare adapalene routine cleanser acid"><span>Skincare &amp; Protocols</span><h3>Evening retinoid routine</h3><p>Linked to the PM protocol; exfoliating acids are blocked in the same window.</p><small>Routine conflict guard</small></article>
+        <article data-search="fragrance cologne discounter price"><span>Fragrances</span><h3>Fragrance discounter shelf</h3><p>Saved sources are cross-checked before a retail fragrance enters the Gate.</p><small>Price-source memory</small></article>
+        <article data-search="jacket parka clothing owned winter"><span>Menswear</span><h3>Winter parka shortlist</h3><p>Flagged because a similar parka already exists in owned inventory.</p><small>Already-own overlap</small></article>
+        <article data-search="career interview devops cloud job"><span>Career</span><h3>Cloud interview prep</h3><p>Linux, networking, AWS, Terraform, and incident-response references.</p><small>Reference shelf</small></article>
+      </div>
+      <p class="demo-empty" id="demoEmpty" hidden>No sample memories match that search. Try “GPU”, “routine”, or “price”.</p>
+    </section>
+
+    <section class="demo-panel" id="panel-gate" role="tabpanel" aria-labelledby="tab-gate" data-demo-panel="gate" hidden>
+      <div class="demo-panel-head">
+        <div><p class="eyebrow">Impulse Gate</p><h2>Should this purchase wait?</h2></div>
+        <p class="demo-readonly">Simulation only — nothing is saved.</p>
+      </div>
+      <div class="gate-demo">
+        <form class="gate-controls" id="gateForm">
+          <label>Item<input id="gateItem" type="text" value="Limited-edition sneakers" maxlength="80" /></label>
+          <label>Price <output id="gatePriceOut" for="gatePrice">$180</output><input id="gatePrice" type="range" min="20" max="600" step="10" value="180" /></label>
+          <label>Days already waited <output id="gateDaysOut" for="gateDays">3 days</output><input id="gateDays" type="range" min="0" max="21" step="1" value="3" /></label>
+          <label class="check-row"><input id="gateOwned" type="checkbox" /> I already own something similar</label>
+          <label class="check-row"><input id="gateCheaper" type="checkbox" checked /> A saved source may be cheaper</label>
+          <button class="public-btn primary" type="submit">Run sample gate check</button>
+        </form>
+        <article class="gate-result" aria-live="polite">
+          <span class="gate-status" id="gateStatus">COOLING</span>
+          <h3 id="gateTitle">Wait 11 more days</h3>
+          <p id="gateMessage">The sample item is still inside its 14-day cooling-off period.</p>
+          <ul id="gateReasons"></ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="demo-panel" id="panel-routines" role="tabpanel" aria-labelledby="tab-routines" data-demo-panel="routines" hidden>
+      <div class="demo-panel-head">
+        <div><p class="eyebrow">Living routines</p><h2>Protocols that check each other</h2></div>
+        <label class="check-row routine-toggle"><input id="routineConflictToggle" type="checkbox" checked /> Include exfoliating cleanser</label>
+      </div>
+      <div class="routine-demo">
+        <article><span>AM</span><h3>Morning protocol</h3><ol><li>Gentle cleanser</li><li>Moisturizer</li><li>Sunscreen</li></ol><p class="routine-ok">No conflicts detected.</p></article>
+        <article><span>PM</span><h3>Evening protocol</h3><ol><li id="routineAcidStep">Exfoliating acid cleanser</li><li>0.1% adapalene</li><li>Barrier moisturizer</li></ol><p class="routine-alert" id="routineAlert" role="alert">Conflict: keep the exfoliating acid and adapalene in separate windows.</p></article>
+      </div>
+    </section>
+
+    <section class="demo-panel" id="panel-router" role="tabpanel" aria-labelledby="tab-router" data-demo-panel="router" hidden>
+      <div class="demo-panel-head">
+        <div><p class="eyebrow">Model router</p><h2>Right model, right job</h2></div>
+        <label class="demo-select"><span>Sample task</span>
+          <select id="routerTask">
+            <option value="extract">Classify a saved URL</option>
+            <option value="synthesize">Build a routine from pasted text</option>
+            <option value="reason">Audit the full vault</option>
+            <option value="remember">Search by meaning</option>
+          </select>
+        </label>
+      </div>
+      <article class="router-result" aria-live="polite">
+        <span id="routerTier">Fast extraction</span>
+        <h3 id="routerModel">Nemotron Nano</h3>
+        <p id="routerWhy">Small structured tasks should be fast and inexpensive: classify, tag, and extract fields without invoking a frontier-sized model.</p>
+        <dl>
+          <div><dt>Input</dt><dd id="routerInput">URL + page metadata</dd></div>
+          <div><dt>Output</dt><dd id="routerOutput">Category, tags, price schema</dd></div>
+          <div><dt>Why not bigger?</dt><dd id="routerTradeoff">Latency and cost matter more than deep reasoning here.</dd></div>
+        </dl>
+      </article>
+    </section>
+  </section>
+
+  <section class="demo-next">
+    <div><p class="eyebrow">Want the full story?</p><h2>See how Stashov was built.</h2></div>
+    <div class="builder-links">
+      <a class="public-btn primary" href="/">Back to case study</a>
+      <a class="public-btn" href="https://github.com/Arafat87/stashov-personal-ai" target="_blank" rel="noreferrer">GitHub repo</a>
+      <a class="public-btn" href="https://www.arafatsani.com/" target="_blank" rel="noreferrer">Arafat’s portfolio</a>
+    </div>
+  </section>
+</main>
+
+<footer class="public-footer">
+  <span>STASHOV demo — seeded, read-only, private-vault safe.</span>
+  <span><a href="/">Case study</a> · <a href="/login?next=%2Fvault">Owner sign-in</a></span>
+</footer>
+<script src="/public.js" defer></script>
+</body>
+</html>

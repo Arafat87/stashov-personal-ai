@@ -386,7 +386,7 @@ Budget fields are the exception to "static": when a gate route or the background
 
 **Promote** — Turn a reviewed bookmark or pasted link into a wish and start its clock. The button reads **Start 14-day gate**.
 
-**Capture anywhere / bookmarklet** — A draggable bookmark that reads JSON-LD, OpenGraph, or a visible price in the open product tab, then opens `/?capture=<page-url>` with the snapshot. It works on stores that block server-side fetches. The visible-price fallback is explicitly low confidence and prefers a sale price over a struck compare-at price.
+**Capture anywhere / bookmarklet** — A draggable bookmark that reads JSON-LD, OpenGraph, or a visible price in the open product tab, then opens `/vault?capture=<page-url>` with the snapshot. It works on stores that block server-side fetches. The visible-price fallback is explicitly low confidence and prefers a sale price over a struck compare-at price.
 
 **Share target** — The PWA registration that lets a phone share a product link into Stashov. It opens the same pre-gate review. HTTPS is required outside localhost.
 

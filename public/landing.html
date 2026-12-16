@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Stashov is Arafat Sani's private personal AI memory vault: 1,346 bookmarks organized semantically, living routines with conflict detection, and a 14-day impulse gate for buying decisions." />
+<meta name="theme-color" content="#05070b" />
+<meta property="og:title" content="Stashov — Personal AI memory with an impulse gate" />
+<meta property="og:description" content="A private memory vault that connects saved links, routines, constraints, and buying decisions." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://stashov.com/" />
+<meta property="og:image" content="https://stashov.com/demo-assets/impulse-gate.png" />
+<title>Stashov — Personal AI memory with an impulse gate</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/styles.css" />
+<link rel="stylesheet" href="/public.css" />
+</head>
+<body class="public-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="bg" aria-hidden="true"><div class="bg-aurora a1"></div><div class="bg-aurora a2"></div><div class="bg-aurora a3"></div><div class="bg-grid"></div><div class="bg-noise"></div></div>
+
+<header class="public-nav">
+  <a class="public-brand" href="/" aria-label="Stashov home">
+    <span class="brand-mark" aria-hidden="true"><span>S</span></span>
+    <span><strong>STASHOV</strong><small>Personal AI memory</small></span>
+  </a>
+  <nav aria-label="Public navigation">
+    <a href="#features">Features</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#gallery">Gallery</a>
+    <a class="nav-demo" href="/demo">Read-only demo</a>
+    <a class="nav-signin" href="/login?next=%2Fvault">Owner sign-in</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Private vault / public case study</p>
+      <h1>Your saved links,<br /><em>finally thinking back.</em></h1>
+      <p class="hero-lede">Stashov turns 1,346 real bookmarks into a personal memory system that understands what you own, what routines you follow, and when a purchase should wait.</p>
+      <div class="hero-actions">
+        <a class="public-btn primary" href="/demo">Explore the read-only demo</a>
+        <a class="public-btn" href="https://github.com/Arafat87/stashov-personal-ai" target="_blank" rel="noreferrer">View the code</a>
+      </div>
+      <p class="hero-note">The live vault is owner-only. The demo uses seeded sample data and cannot read or change the private vault.</p>
+      <dl class="hero-stats" aria-label="Stashov at a glance">
+        <div><dt>1,346</dt><dd>bookmarks organized</dd></div>
+        <div><dt>14</dt><dd>semantic clusters</dd></div>
+        <div><dt>1,017</dt><dd>reference links audited</dd></div>
+        <div><dt>14 days</dt><dd>impulse cooling-off</dd></div>
+      </dl>
+    </div>
+    <figure class="hero-shot">
+      <img src="/demo-assets/impulse-gate.png" width="720" height="480" alt="Stashov Impulse Gate showing cooling, ready, bought, skipped, and snoozed buying decisions" />
+      <figcaption><span>Impulse Gate</span> Nothing gets bought on impulse.</figcaption>
+    </figure>
+  </section>
+
+  <section class="public-section" id="features">
+    <div class="section-intro">
+      <p class="eyebrow">What it does</p>
+      <h2>Memory with <em>consequences.</em></h2>
+      <p>Most bookmark tools store links. Stashov connects them to the rest of your life, then uses that context when a decision arrives.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature-card accent-lime">
+        <span class="feature-number">01</span>
+        <h3>Semantic memory vault</h3>
+        <p>Chrome, Brave, and Edge bookmarks are deduplicated, classified into 14 clusters, checked for link rot, and made searchable by meaning—not just folder names.</p>
+        <ul><li>Qwen3 embeddings</li><li>Duplicate review</li><li>Reference library audit</li></ul>
+      </article>
+      <article class="feature-card accent-cyan">
+        <span class="feature-number">02</span>
+        <h3>Impulse-Gate buyer engine</h3>
+        <p>Every potential purchase enters a 14-day cooling-off period. Stashov checks duplicates, owned inventory, budget, price history, and cheaper sources before Buy unlocks.</p>
+        <ul><li>Price provenance</li><li>Budget ledger</li><li>Cooling → ready → bought/skipped</li></ul>
+      </article>
+      <article class="feature-card accent-violet">
+        <span class="feature-number">03</span>
+        <h3>Living routines</h3>
+        <p>Static life hacks become AM/PM protocols with product links, daily check-offs, streaks, and conflict detection across ingredients and constraints.</p>
+        <ul><li>Paste-to-routine builder</li><li>Conflict guardrails</li><li>Today’s playbook</li></ul>
+      </article>
+      <article class="feature-card accent-amber">
+        <span class="feature-number">04</span>
+        <h3>Capture anywhere</h3>
+        <p>A bookmarklet reads structured product metadata in the browser, while the installed PWA accepts mobile shares and opens the same pre-gate review.</p>
+        <ul><li>JSON-LD / OpenGraph capture</li><li>Web Share Target</li><li>Low-confidence price labeling</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="public-section split-section">
+    <figure class="section-shot">
+      <img src="/demo-assets/vault-photo-cards.png" width="720" height="480" loading="lazy" alt="Stashov vault cluster showing saved product links as photo cards" />
+    </figure>
+    <div>
+      <p class="eyebrow">The problem</p>
+      <h2>Saved does not mean <em>remembered.</em></h2>
+      <p class="section-copy">Links rot across browsers, chats, videos, and camera rolls. A wishlist also has no idea that you already own a similar item, bookmarked a cheaper source, or follow a routine the product would disrupt.</p>
+      <ol class="flow-list">
+        <li><strong>Capture</strong><span>Save a link, screenshot, product, or routine.</span></li>
+        <li><strong>Connect</strong><span>Embed and cross-link it against the vault and your constraints.</span></li>
+        <li><strong>Decide</strong><span>Search it later, follow it daily, or let the Gate slow the purchase down.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="public-section" id="architecture">
+    <div class="section-intro">
+      <p class="eyebrow">Architecture</p>
+      <h2>Routed by task.<br /><em>Private by default.</em></h2>
+      <p>Stashov routes each job to the smallest model that can do it well, while the personal vault stays behind owner-only Google sign-in.</p>
+    </div>
+    <div class="architecture-grid">
+      <div class="route-list" aria-label="Model routing">
+        <article><span>Extract</span><strong>Nemotron Nano</strong><p>Fast classification, tagging, and structured price extraction.</p></article>
+        <article><span>Synthesize</span><strong>Nemotron Super</strong><p>Routine generation, wishlist promotion, and duplicate comparison.</p></article>
+        <article><span>Reason</span><strong>Nemotron Ultra</strong><p>Full-vault synthesis and “talk me out of buying this” audits.</p></article>
+        <article><span>Remember</span><strong>Qwen3 Embeddings</strong><p>Semantic search across bookmarks, wishes, inventory, and protocols.</p></article>
+      </div>
+      <aside class="privacy-card">
+        <p class="eyebrow">Security posture</p>
+        <h3>The demo is public.<br />The vault is not.</h3>
+        <ul>
+          <li>Owner-only Google OpenID Connect with state, nonce, and PKCE</li>
+          <li>Verified-email allowlist and signed HttpOnly session</li>
+          <li>SSRF-safe product and image fetching</li>
+          <li>Rate limits, security headers, and cross-origin write checks</li>
+          <li>Seeded demo data with no private API access</li>
+        </ul>
+        <a href="/demo">Try the safe demo →</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="public-section" id="gallery">
+    <div class="section-intro">
+      <p class="eyebrow">Inside Stashov</p>
+      <h2>Built as a product,<br /><em>not a prompt wrapper.</em></h2>
+    </div>
+    <div class="gallery-grid">
+      <figure><img src="/demo-assets/gate-review.png" width="720" height="480" loading="lazy" alt="Pre-gate review dialog with captured price and duplicate warning" /><figcaption><strong>Pre-gate review</strong><span>Confirm title, price, source, and duplicates before the clock starts.</span></figcaption></figure>
+      <figure><img src="/demo-assets/library-audit.png" width="720" height="480" loading="lazy" alt="Reference library with sections, health badges, and duplicate review" /><figcaption><strong>Reference library</strong><span>Non-shopping links get shelves, health checks, and bulk care.</span></figcaption></figure>
+      <figure><img src="/demo-assets/routine-conflict.png" width="720" height="480" loading="lazy" alt="Routine protocol flagging an ingredient conflict" /><figcaption><strong>Routine guardrails</strong><span>Protocols know when two steps should not share the same window.</span></figcaption></figure>
+      <figure><img src="/demo-assets/telemetry-console.png" width="720" height="480" loading="lazy" alt="Model router telemetry showing latency, tokens, and estimated cost" /><figcaption><strong>Router telemetry</strong><span>Provider-reported tokens, latency, and labelled cost estimates.</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="builder-card">
+    <div>
+      <p class="eyebrow">Built by Arafat Sani</p>
+      <h2>AI infrastructure,<br /><em>applied to everyday memory.</em></h2>
+      <p>Stashov was built for the Nebius × NVIDIA Global AI Hackathon Personal AI track and continues as my flagship portfolio project.</p>
+    </div>
+    <div class="builder-links">
+      <a class="public-btn primary" href="/demo">Open read-only demo</a>
+      <a class="public-btn" href="https://www.arafatsani.com/" target="_blank" rel="noreferrer">Portfolio</a>
+      <a class="public-btn" href="https://www.linkedin.com/in/arafat87" target="_blank" rel="noreferrer">LinkedIn</a>
+      <a class="public-btn" href="https://github.com/Arafat87/stashov-personal-ai" target="_blank" rel="noreferrer">GitHub</a>
+    </div>
+  </section>
+</main>
+
+<footer class="public-footer">
+  <span>STASHOV — private memory, public proof.</span>
+  <span><a href="/demo">Demo</a> · <a href="/login?next=%2Fvault">Owner sign-in</a></span>
+</footer>
+</body>
+</html>

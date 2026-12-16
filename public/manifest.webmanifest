@@ -3,7 +3,7 @@
   "short_name": "Stashov",
   "description": "Private bookmark vault, reference library, routine playbooks and a 14-day impulse gate.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/vault",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
