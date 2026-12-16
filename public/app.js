@@ -1682,7 +1682,7 @@ function collectPageSnapshot() {
 }
 
 function captureBookmarkletCode() {
-  const target = `${location.origin}/?`;
+  const target = `${location.origin}/vault?`;
   const keys = JSON.stringify(['title', 'brand', 'price', 'currency', 'image', 'price_source', 'price_confidence', 'price_reason', 'page_title']);
   const extractor = `(${collectPageSnapshot.toString().replace(/\s*\n\s*/g, ' ')})()`;
   return `javascript:(()=>{let d={};try{d=${extractor}||{};}catch(e){}const q=new URLSearchParams({capture:location.href});${keys}.forEach(k=>{if(d[k])q.set('capture_'+k,d[k]);});let t=${JSON.stringify(target)}+q.toString();if(t.length>7000){q.delete('capture_image');t=${JSON.stringify(target)}+q.toString();}const w=window.open(t,'stashov-capture');if(!w)location.href=t;})();`;

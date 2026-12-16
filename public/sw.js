@@ -22,8 +22,8 @@ self.addEventListener('fetch', (event) => {
       shared = String(form.get('url') || '') || firstUrl(form.get('text') || '') || firstUrl(form.get('title') || '');
     } catch (_) {}
     const target = shared
-      ? `/?capture=${encodeURIComponent(shared)}`
-      : '/?share=empty';
+      ? `/vault?capture=${encodeURIComponent(shared)}`
+      : '/vault?share=empty';
     return Response.redirect(new URL(target, self.location.origin).href, 303);
   })());
 });

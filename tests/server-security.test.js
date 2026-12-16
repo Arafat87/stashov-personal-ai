@@ -55,6 +55,15 @@ test('security middleware protects the vault API', async (t) => {
   assert.equal(home.headers['x-frame-options'], 'DENY');
   assert.equal(home.headers['x-content-type-options'], 'nosniff');
   assert.equal(home.headers['access-control-allow-origin'], undefined);
+  assert.match(home.body, /Your saved links/);
+
+  const demo = await request(port, '/demo');
+  assert.equal(demo.status, 200);
+  assert.match(demo.body, /read-only/i);
+
+  const localVault = await request(port, '/vault');
+  assert.equal(localVault.status, 200);
+  assert.match(localVault.body, /Neural Vault Command Deck/);
 
   const crossOrigin = await request(port, '/api/budget', {
     method: 'POST',

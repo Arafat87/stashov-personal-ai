@@ -151,9 +151,28 @@ test('Google sign-in only admits the approved owner account', async (t) => {
   const lockedOut = await request(port, '/api/vault');
   assert.equal(lockedOut.status, 401);
 
-  const homeRedirect = await request(port, '/');
-  assert.equal(homeRedirect.status, 302);
-  assert.match(homeRedirect.headers.location || '', /^\/login\?next=/);
+  const landing = await request(port, '/');
+  assert.equal(landing.status, 200);
+  assert.match(landing.body, /Your saved links/);
+  assert.match(landing.body, /read-only demo/i);
+  assert.doesNotMatch(landing.body, /STASHOV_ACCESS_TOKEN/);
+
+  const demo = await request(port, '/demo');
+  assert.equal(demo.status, 200);
+  assert.match(demo.body, /Seeded sample data/);
+  assert.match(demo.body, /No private API calls/);
+
+  const demoAsset = await request(port, '/demo-assets/impulse-gate.png');
+  assert.equal(demoAsset.status, 200);
+  assert.equal(demoAsset.headers['content-type'], 'image/png');
+
+  const vaultRedirect = await request(port, '/vault');
+  assert.equal(vaultRedirect.status, 302);
+  assert.match(vaultRedirect.headers.location || '', /^\/login\?next=%2Fvault/);
+
+  const legacyCapture = await request(port, '/?capture=https%3A%2F%2Fexample.com%2Fitem');
+  assert.equal(legacyCapture.status, 302);
+  assert.match(legacyCapture.headers.location || '', /^\/login\?next=%2Fvault%3Fcapture%3D/);
 
   const loginPage = await request(port, '/login');
   assert.equal(loginPage.status, 200);
@@ -178,7 +197,7 @@ test('Google sign-in only admits the approved owner account', async (t) => {
     { headers: { cookie: ownerLogin.transactionCookie } }
   );
   assert.equal(ownerCallback.status, 302);
-  assert.equal(ownerCallback.headers.location, '/');
+  assert.equal(ownerCallback.headers.location, '/vault');
   const sessionCookie = cookiePair(ownerCallback.headers['set-cookie'], 'stashov_session');
   assert.ok(sessionCookie);
   assert.match(String(ownerCallback.headers['set-cookie']), /HttpOnly/);
@@ -187,6 +206,14 @@ test('Google sign-in only admits the approved owner account', async (t) => {
 
   const unlocked = await request(port, '/api/vault', { headers: { cookie: sessionCookie } });
   assert.equal(unlocked.status, 200);
+
+  const authenticatedHome = await request(port, '/', { headers: { cookie: sessionCookie } });
+  assert.equal(authenticatedHome.status, 302);
+  assert.equal(authenticatedHome.headers.location, '/vault');
+
+  const authenticatedVault = await request(port, '/vault', { headers: { cookie: sessionCookie } });
+  assert.equal(authenticatedVault.status, 200);
+  assert.match(authenticatedVault.body, /Neural Vault Command Deck/);
 
   const me = await request(port, '/api/auth/me', { headers: { cookie: sessionCookie } });
   assert.equal(me.status, 200);
@@ -215,7 +242,7 @@ test('Google sign-in only admits the approved owner account', async (t) => {
     headers: { cookie: sessionCookie, origin: `http://127.0.0.1:${port}` },
   });
   assert.equal(logout.status, 303);
-  assert.equal(logout.headers.location, '/login?logged_out=1');
+  assert.equal(logout.headers.location, '/?logged_out=1');
   assert.match(String(logout.headers['set-cookie']), /stashov_session=;.*Max-Age=0/);
 });
 

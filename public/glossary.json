@@ -1297,7 +1297,7 @@
     {
       "term": "Capture anywhere / bookmarklet",
       "category": "Capture and promotion",
-      "definition": "A draggable bookmark that reads JSON-LD, OpenGraph, or a visible price in the open product tab, then opens /?capture= with the snapshot. It works on stores that block server-side fetches. The visible-price fallback is explicitly low confidence and prefers a sale price over a struck compare-at price.",
+      "definition": "A draggable bookmark that reads JSON-LD, OpenGraph, or a visible price in the open product tab, then opens /vault?capture= with the snapshot. It works on stores that block server-side fetches. The visible-price fallback is explicitly low confidence and prefers a sale price over a struck compare-at price.",
       "keywords": [
         "Capture anywhere / bookmarklet",
         "JSON"

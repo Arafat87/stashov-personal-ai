@@ -460,13 +460,14 @@ function parseFormBody(req, limit = 8192) {
 }
 
 function safeNextPath(value) {
-  const next = String(value || '/');
-  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  const next = String(value || '/vault');
+  if (!next.startsWith('/') || next.startsWith('//')) return '/vault';
+  return next === '/' ? '/vault' : next;
 }
 
-function serveLogin(res, status = 200) {
+function serveHtmlPage(res, fileName, status = 200) {
   try {
-    const html = fs.readFileSync(path.join(PUBLIC_DIR, 'login.html'));
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, fileName));
     if (res.headersSent) return res.end();
     res.writeHead(status, {
       'Content-Type': 'text/html; charset=utf-8',
@@ -474,8 +475,12 @@ function serveLogin(res, status = 200) {
     });
     res.end(html);
   } catch (err) {
-    sendText(res, 500, 'Login page unavailable.');
+    sendText(res, 500, 'Page unavailable.');
   }
+}
+
+function serveLogin(res, status = 200) {
+  return serveHtmlPage(res, 'login.html', status);
 }
 
 function googleRedirectUri(req) {
@@ -634,7 +639,7 @@ async function handleRequest(req, res) {
   if (pathname === '/auth/logout') {
     if (req.method !== 'POST') return sendText(res, 405, 'Method not allowed.');
     clearAuthCookies(res, req);
-    res.writeHead(303, { Location: '/login?logged_out=1' });
+    res.writeHead(303, { Location: '/?logged_out=1' });
     return res.end();
   }
 
@@ -654,17 +659,83 @@ async function handleRequest(req, res) {
       const shared = String(form.url || '').trim()
         || (String(form.text || '').match(/https?:\/\/[^\s<>"']+/i) || [])[0]
         || '';
-      res.writeHead(303, { Location: shared ? `/?capture=${encodeURIComponent(shared)}` : '/?share=empty' });
+      res.writeHead(303, { Location: shared ? `/vault?capture=${encodeURIComponent(shared)}` : '/vault?share=empty' });
       return res.end();
     } catch (err) {
       return sendText(res, err.status || 400, err.message);
     }
   }
 
-  if (googleAuth.configured && (pathname === '/' || pathname === '/index.html') && !isAuthenticated(req)) {
-    res.writeHead(302, { Location: `/login?next=${encodeURIComponent(req.url || '/')}` });
+  if (pathname === '/landing.html' || pathname === '/demo.html') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    res.writeHead(302, { Location: pathname === '/landing.html' ? '/' : '/demo' });
     return res.end();
   }
+
+  if (pathname === '/') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    const captureTarget = parsedUrl.searchParams.has('capture') || parsedUrl.searchParams.has('share')
+      ? `/vault${parsedUrl.search}`
+      : null;
+    if (captureTarget) {
+      const location = googleAuth.configured && !isAuthenticated(req)
+        ? `/login?next=${encodeURIComponent(captureTarget)}`
+        : captureTarget;
+      res.writeHead(302, { Location: location });
+      return res.end();
+    }
+    if (googleAuth.configured && isAuthenticated(req)) {
+      res.writeHead(302, { Location: '/vault' });
+      return res.end();
+    }
+    return serveHtmlPage(res, 'landing.html');
+  }
+
+  if (pathname === '/demo') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    return serveHtmlPage(res, 'demo.html');
+  }
+
+  const demoAssetMatch = pathname.match(/^\/demo-assets\/([a-z0-9-]+)\.png$/);
+  if (demoAssetMatch) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    const allowedDemoAssets = new Set([
+      'gate-review',
+      'impulse-gate',
+      'library-audit',
+      'routine-conflict',
+      'telemetry-console',
+      'vault-photo-cards',
+    ]);
+    if (!allowedDemoAssets.has(demoAssetMatch[1])) return sendText(res, 404, 'Not found');
+    const assetPath = path.join(__dirname, 'screenshots', 'gallery', 'thumbs', `${demoAssetMatch[1]}.png`);
+    try {
+      const image = fs.readFileSync(assetPath);
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=86400',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : image);
+    } catch (err) {
+      return sendText(res, 404, 'Not found');
+    }
+  }
+
+  if (pathname === '/index.html') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    res.writeHead(302, { Location: `/vault${parsedUrl.search}` });
+    return res.end();
+  }
+
+  if (pathname === '/vault') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed.');
+    if (googleAuth.configured && !isAuthenticated(req)) {
+      res.writeHead(302, { Location: `/login?next=${encodeURIComponent(req.url || '/vault')}` });
+      return res.end();
+    }
+    return serveHtmlPage(res, 'index.html');
+  }
+
   if (googleAuth.configured && pathname.startsWith('/api/') && !isAuthenticated(req)) {
     return sendJson(res, 401, { error: 'Sign in to Stashov before using the API.' });
   }
@@ -1869,7 +1940,7 @@ async function handleRequest(req, res) {
     }
     if (decodedPath.includes('\u0000')) return sendText(res, 400, 'Invalid path.');
     const filePath = decodedPath === '/'
-      ? path.join(PUBLIC_DIR, 'index.html')
+      ? path.join(PUBLIC_DIR, 'landing.html')
       : path.resolve(PUBLIC_DIR, `.${decodedPath}`);
     const insidePublic = filePath === PUBLIC_DIR || filePath.startsWith(`${PUBLIC_DIR}${path.sep}`);
     if (!insidePublic || decodedPath.split(/[\\/]/).some((part) => part.startsWith('.'))) {
@@ -1884,11 +1955,21 @@ async function handleRequest(req, res) {
         '.json': 'application/json; charset=utf-8',
         '.webmanifest': 'application/manifest+json; charset=utf-8',
         '.svg': 'image/svg+xml',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.webp': 'image/webp',
+        '.gif': 'image/gif',
+        '.avif': 'image/avif',
         '.woff2': 'font/woff2',
       }[ext] || 'application/octet-stream';
       const headers = {
         'Content-Type': mime,
-        'Cache-Control': ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'no-cache',
+        'Cache-Control': ext === '.woff2'
+          ? 'public, max-age=31536000, immutable'
+          : decodedPath.startsWith('/demo-assets/')
+            ? 'public, max-age=86400'
+            : 'no-cache',
       };
       if (ext === '.svg') {
         headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";

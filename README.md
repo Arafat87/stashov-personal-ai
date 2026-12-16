@@ -16,6 +16,8 @@ Regular bookmark folders and wishlist apps fail in two ways:
 
 Stashov unifies your **saved bookmarks**, **wishlist**, **living routines**, and **personal constraints** into one connected brain on open infrastructure you control.
 
+**Public routes:** [stashov.com](https://stashov.com/) is the public case study, [stashov.com/demo](https://stashov.com/demo) is a seeded read-only demo, and [stashov.com/vault](https://stashov.com/vault) is the owner-only private vault. The demo makes no private API calls and saves nothing.
+
 ---
 
 ## Nebius Token Factory & NVIDIA Model Routing
@@ -46,7 +48,7 @@ Every task in Stashov is routed to the optimal open-weight model on **Nebius Tok
    - **"Already Own" Closet & Shelf Overlap Check:** Blocks duplicate impulse saves (e.g., flagging a saved parka when you already own a Black Quilted Winter Parka).
    - **Pre-gate review with real prices (`lib/product-info.js`, `lib/promotion.js`):** A bookmark now opens a review dialog before it enters the Gate. Stashov reads the product page's JSON-LD or OpenGraph metadata for title, brand, currency, price, and image, and shows exactly what it found. Nothing is gated until you confirm, so a wrong title or price can be corrected first. The card labels the source as **captured**, **manual**, or **missing**, and every field stays editable from the Details dialog. Missing prices never become fake `$95` placeholders.
    - **Paste-a-link quick add:** the Gate accepts a raw product URL, with a **Paste** button that reads the link from the clipboard, so a product found in a video, chat, or social feed can go from link to reviewed wishlist item without hunting through 1,346 bookmarks. The command palette also jumps straight to this field.
-   - **One-click capture bookmarklet (`#captureDialog`):** open **Capture anywhere** in the Gate, drag **Add to Stashov** to the bookmarks bar, then click it on any product page. The bookmarklet reads the page’s JSON-LD/OpenGraph title, brand, price, currency, and image directly in the browser, then opens `/?capture=<page-url>` with that snapshot. When structured metadata is absent, it can read a visible price from the product area and explicitly marks it **low confidence** in the review, Gate card, and saved price note. That fallback prefers the current sale price over a struck compare-at price, follows the selected variant when variants show their own prices, and refuses ranges, "from" prices, installment copy, shipping thresholds, and per-unit prices instead of guessing. This keeps the review working on stores that return 403 to server-side requests. If the page exposes no metadata or visible price, the server-side reader remains the fallback. The dialog also provides copyable bookmarklet code and a mobile fallback note. The capture URL is consumed once so refreshes do not repeat the review.
+   - **One-click capture bookmarklet (`#captureDialog`):** open **Capture anywhere** in the Gate, drag **Add to Stashov** to the bookmarks bar, then click it on any product page. The bookmarklet reads the page’s JSON-LD/OpenGraph title, brand, price, currency, and image directly in the browser, then opens `/vault?capture=<page-url>` with that snapshot. When structured metadata is absent, it can read a visible price from the product area and explicitly marks it **low confidence** in the review, Gate card, and saved price note. That fallback prefers the current sale price over a struck compare-at price, follows the selected variant when variants show their own prices, and refuses ranges, "from" prices, installment copy, shipping thresholds, and per-unit prices instead of guessing. This keeps the review working on stores that return 403 to server-side requests. If the page exposes no metadata or visible price, the server-side reader remains the fallback. The dialog also provides copyable bookmarklet code and a mobile fallback note. The capture URL is consumed once so refreshes do not repeat the review.
    - **Monthly Fun-Money Ledger with editable caps:** Every Bought action writes one auditable ledger entry. The month's spend, remaining budget, and over-budget state are derived from that ledger, so the month resets automatically on the 1st. The cap and optional per-category caps are editable from the ledger, which also shows a category breakdown and month-by-month history.
    - **Discounter & Chemical/Spec Dupe Finder:** Cross-links retail product saves against your own bookmarked discounters (`Olfactory Factory LLC`, `FragranceNet`, `Quince`, `Thursday Factory Seconds`).
    - **14-Day Cooling-Off State Machine (`lib/gate.js`):** New saves get `added_at`, `unlock_at`, and a real lifecycle (`cooling → ready → bought/skipped/snoozed`). Every countdown is derived from timestamps, not seed text. **Snooze** pushes the decision out 7/14/30 days, **Skip** archives without spending, and **Buy** is rejected until the gate clears. An archived wish can be **reopened**, and a mistaken ledger entry can be **voided** while staying in the data file for audit. **Remove** deletes a wish that was saved by mistake and unlinks it from every routine; it is refused once the wish has any purchase record, so the ledger stays auditable.
@@ -62,7 +64,7 @@ Every task in Stashov is routed to the optimal open-weight model on **Nebius Tok
    - **Today's Playbook:** check off routines for the current day, see the daily completion count and streak, and uncheck a mistaken tap. The log is stored per protocol in the vault and is capped for readability.
 4. **Capture from anywhere, including a phone:**
    - Desktop: the **Add to Stashov** bookmarklet, or paste a product link directly into the Gate.
-   - Mobile: install the PWA from a share menu. The web manifest registers a **Web Share Target** at `/share-target`, so sharing a product link from Chrome/Android opens the pre-gate review (`/?capture=…`). HTTPS is required outside localhost.
+   - Mobile: install the PWA from a share menu. The web manifest registers a **Web Share Target** at `/share-target`, so sharing a product link from Chrome/Android opens the pre-gate review (`/vault?capture=…`). HTTPS is required outside localhost.
    - The app also persists the active tab, Gate lane, Library section/status/search, and Vault cluster in the URL hash, so refresh and Back preserve the view.
 5. **2-Second Ingest Studio & Transparent Router Telemetry:**
    - Ingests URLs, pasted screenshot text, or notes with the local classifier, and logs **provider-reported** token counts for the two live model calls (impulse audit, vault audit) in the **Nebius Token Factory Telemetry Console**. Local actions record zero tokens; spend is a blended estimate, labelled as such.
@@ -148,6 +150,7 @@ The same definitions are searchable inside the app from **Help** in the top bar 
 Stashov is a personal vault, so the server is locked down by default:
 
 - **Loopback binding.** `HOST` defaults to `127.0.0.1`. Binding a non-loopback interface without complete Google sign-in configuration is refused at startup unless `STASHOV_ALLOW_INSECURE_NETWORK=1` is explicitly set.
+- **Public landing, private vault.** Signed-out visitors see the case study at `/` and the seeded read-only demo at `/demo`; the real app lives at `/vault` and its APIs return `401` while signed out.
 - **Owner-only Google sign-in.** Hosted deployments use Google OpenID Connect with state, nonce, and PKCE. Stashov verifies Google's signed identity token and admits only a verified email listed in `STASHOV_ALLOWED_GOOGLE_EMAILS`. The resulting signed, expiring session is stored in an `HttpOnly; SameSite=Lax` cookie. A public `STASHOV_PUBLIC_ORIGIN` without complete Google configuration returns `503` instead of serving the vault unprotected.
 - **Origin and content-type checks.** Cross-origin writes, `Origin: null`, and API writes with a body that is not JSON are rejected. Wildcard CORS is gone. A host allowlist blocks DNS rebinding on local installs; set `STASHOV_PUBLIC_ORIGIN` for a custom domain or reverse proxy. Malformed `Host` headers get a `400` instead of taking the process down.
 - **Security headers.** CSP (self-hosted scripts only), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, COOP/CORP, and HSTS behind HTTPS.
@@ -182,7 +185,9 @@ npm run audit-library
 
 # 7. Start the Stashov Web Vault & Agent Server
 npm start
-# Open http://localhost:3847
+# Open http://localhost:3847 for the public landing
+# Open http://localhost:3847/demo for the seeded read-only demo
+# Open http://localhost:3847/vault for the local private vault
 ```
 
 ---
@@ -204,7 +209,7 @@ The canonical deployment is **[https://stashov.com](https://stashov.com)**.
    - `STASHOV_PUBLIC_ORIGIN` = `https://stashov.com`
    - `NEBIUS_API_KEY` = your Token Factory API key
    - (Model IDs fall back to the defaults in `server.js`; set `MODEL_*` only to override them)
-6. In Google Cloud, add `https://stashov.com/auth/google/callback` as an authorized redirect URI. Deploy, open `https://stashov.com`, sign in with the approved Google account, and confirm `/api/vault` returns `401` while signed out.
+6. In Google Cloud, add `https://stashov.com/auth/google/callback` as an authorized redirect URI. Deploy, open `https://stashov.com` for the public case study, try `/demo`, then sign in at `/vault` with the approved Google account and confirm `/api/vault` returns `401` while signed out.
 
 ### Option B: Render (Free Web Service)
 
@@ -227,7 +232,7 @@ The canonical deployment is **[https://stashov.com](https://stashov.com)**.
 - [x] **Working project on Nebius Token Factory** using NVIDIA Nemotron models (Ultra, Super, Nano, Lightning)
 - [x] **Category: Personal AI** — always-on private assistant with persistent memory, skills, tool access
 - [x] **Project description** — what/why/how documented in this README
-- [x] **Working demo URL** — [stashov.com](https://stashov.com) is live on Vercel from `master` (`/api/health` 200, `/api/vault` 401 signed out). The vault is owner-only behind Google sign-in.
+- [x] **Working demo URL** — [stashov.com](https://stashov.com) is live on Vercel from `master` (`/api/health` 200, `/api/vault` 401 signed out). The public case study is at `/`, the seeded read-only demo is at `/demo`, and the vault at `/vault` is owner-only behind Google sign-in.
 - [ ] **≤3-minute public YouTube demo video** — walk through the Gate review, a routine, and the Library cleanup
 - [x] **Public code repo** — [Arafat87/stashov-personal-ai](https://github.com/Arafat87/stashov-personal-ai) is public and `master` is pushed
 - [x] **NVIDIA Nemotron + Token Factory usage highlighted** — model routing table above + telemetry console
@@ -268,7 +273,11 @@ stashov-personal-ai/
 ├── jobs/
 │   └── nebius-serverless-worker.js  # Nebius Serverless Job: deal poller, link-rot verifier, digest generator
 ├── public/
-│   ├── index.html               # 8-tab Web Vault (Deck, Vault, Library, Gate, Rules, You, Capture, Router)
+│   ├── landing.html             # Public case study served at /
+│   ├── demo.html                # Seeded read-only demo served at /demo
+│   ├── public.css               # Landing/demo styling
+│   ├── public.js                # Demo tabs, sample search, gate/routine/router simulations
+│   ├── index.html               # 8-tab Web Vault served at /vault
 │   ├── app.js                   # All client views, dialogs, and capture flow
 │   ├── styles.css               # Design system and responsive layout
 │   ├── views.css                # Per-view styling
